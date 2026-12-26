@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>স্মার্ট স্টাডি রুটিন</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4f3;--card:#fff;--ink:#14302e;--soft:#587270;--main:#0f6b63;--hi:#ffc83d;--line:#d3e2df;color-scheme:light}
+body.blue{--main:#2f4fb5}body.plum{--main:#8a3272}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1f1e;--card:#18302e;--ink:#e8f3f1;--soft:#9bb8b4;--line:#2c4b48;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Hind Siliguri',sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+main{max-width:520px;margin:auto;padding:14px}
+header{background:var(--main);color:#fff;border-radius:24px;padding:20px}
+.top{display:flex;gap:12px;align-items:center}
+#av{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:32px;overflow:hidden;flex:none}
+#av img{width:100%;height:100%;object-fit:cover}
+#av.frame{border:4px solid var(--hi)}
+h1{margin:0;font-size:1.35rem}h2{font-size:1.1rem;margin:0 0 10px}
+.stats{display:flex;justify-content:space-between;margin:16px 0 8px}
+.stats b{display:block;font-size:1.5rem;color:var(--hi)}
+.bar{height:10px;background:#8884;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hi);transition:width .4s}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+.item{border-bottom:1px solid var(--line);padding:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:120px}
+button,input,.file{font:inherit;border-radius:10px;padding:8px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+button,.file{background:var(--main);color:#fff;border:0;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45}
+small{color:var(--soft)}
+#clock{font-size:3rem;font-weight:700;text-align:center}
+
+html{scroll-behavior:smooth}
+main{padding-bottom:90px}
+header{background:linear-gradient(135deg,var(--main),#163a5c);box-shadow:0 10px 28px #0003}
+.stats{gap:8px}.stats>div{flex:1;text-align:center;background:#ffffff1f;border-radius:14px;padding:8px}
+section{border:0;border-radius:22px;box-shadow:0 4px 18px #0000000f;scroll-margin-top:10px}
+button,.file,input{min-height:44px;border-radius:14px}
+button:active{transform:scale(.96)}
+input:focus,button:focus-visible{outline:3px solid var(--hi)}
+.item:last-child{border:0}
+#clock{width:190px;height:190px;margin:0 auto 14px;border:10px solid var(--main);border-radius:50%;display:grid;place-items:center}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav a{flex:1;max-width:120px;text-align:center;text-decoration:none;color:var(--ink);font-size:.8rem}
+nav span{display:block;font-size:1.3rem}
+#gate[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="top"><div id="av">🎓</div><div><h1 id="who"></h1><div id="badge"></div></div></div>
+ <div class="stats"><div><b id="pts"></b>পয়েন্ট</div><div><b id="streak"></b>দিন টানা</div><div><b id="left"></b>পরীক্ষা বাকি</div></div>
+ <div>আজকের অগ্রগতি <span id="pct"></span></div><div class="bar"><i id="pbar"></i></div>
+</header>
+
+<section><h2>আজকের পড়া</h2><div id="list"></div>
+ <p class="row"><input id="sn" class="grow" placeholder="বিষয়ের নাম"><input id="st" type="time" aria-label="পড়ার সময়"><input id="sc" type="number" min="1" placeholder="মোট অধ্যায়" class="grow"><button onclick="add()">বিষয় যোগ করুন</button></p>
+ <small>সময়ের ১৫ মিনিটের মধ্যে শুরু করলে ৫, শেষ করলে ১০, সব শেষ করলে ২০, টানা ৭ দিনে ৫০ পয়েন্ট।</small>
+</section>
+
+<section><h2>পড়ার টাইমার</h2><div id="clock">25:00</div>
+ <div class="row" style="justify-content:center"><button onclick="run()" id="tb">শুরু</button><button onclick="reset()">রিসেট</button></div>
+</section>
+
+<section><h2>রিভিশন তালিকা</h2><div id="rev"></div></section>
+<section><h2>শেষ হওয়া পড়া</h2><div id="hist"></div></section>
+<section><h2>পুরস্কার</h2><div id="rw"></div></section>
+
+<section><h2>সেটিংস</h2>
+ <p class="row"><input id="nm" class="grow" placeholder="আপনার নাম"></p>
+ <p class="row"><label>পরীক্ষার তারিখ</label><input id="ex" type="date"></p>
+ <p class="row"><input id="gift" class="grow" placeholder="২০০ পয়েন্টে নিজের পুরস্কার"></p>
+ <button onclick="settings()">সেভ করুন</button>
+</section>
+</main>
+<nav><a href="#list"><span>📚</span>পড়া</a><a href="#clock"><span>⏱️</span>টাইমার</a><a href="#rw"><span>🎁</span>পুরস্কার</a><a href="#nm"><span>⚙️</span>সেটিংস</a></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString('en-CA')};
+let S={name:'',exam:'',gift:'',pts:0,streak:0,full:'',theme:'',pic:'',subs:[],date:'',started:[],done:[],bonus:false,rev:[],hist:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('study'))||{})}catch(e){}
+function save(){try{localStorage.setItem('study',JSON.stringify(S))}catch(e){alert('সেভ করা যায়নি')}draw()}
+function newDay(){if(S.date!==day()){S.date=day();S.started=[];S.done=[];S.bonus=false}}
+
+function add(){
+ const n=$('sn').value.trim();if(!n)return alert('বিষয়ের নাম লিখুন');
+ S.subs.push({id:Date.now(),n,t:$('st').value,total:+$('sc').value||10,c:0});
+ S.subs.sort((a,b)=>a.t.localeCompare(b.t));
+ $('sn').value=$('st').value=$('sc').value='';save();
+}
+function del(id){if(confirm('বিষয়টি মুছবেন?')){S.subs=S.subs.filter(s=>s.id!==id);save()}}
+function start(id){
+ newDay();if(S.started.includes(id))return;
+ const s=S.subs.find(x=>x.id===id);S.started.push(id);
+ if(s.t){const [h,m]=s.t.split(':'),now=new Date(),diff=now.getHours()*60+now.getMinutes()-(h*60+ +m);if(Math.abs(diff)<=15)S.pts+=5}
+ save();
+}
+function done(id){
+ newDay();if(S.done.includes(id))return;
+ const s=S.subs.find(x=>x.id===id);S.done.push(id);S.pts+=10;s.c=Math.min(s.total,s.c+1);
+ S.rev.push({n:s.n+' (অধ্যায় '+bn(s.c)+')',due:day(3)});
+ S.hist.unshift({n:s.n,d:S.date});S.hist=S.hist.slice(0,20);
+ if(!S.bonus&&S.subs.every(x=>S.done.includes(x.id))){
+  S.bonus=true;S.pts+=20;S.streak=S.full===day(-1)?S.streak+1:1;S.full=day();
+  if(S.streak%7===0)S.pts+=50;
+ }
+ save();
+}
+function revised(i){S.rev.splice(i,1);save()}
+function theme(t){S.theme=t;save()}
+function photo(input){
+ const f=input.files[0];if(!f)return;
+ const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=200;
+  c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,200,200);
+  S.pic=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(img.src);save()};
+ img.src=URL.createObjectURL(f);
+}
+function settings(){S.name=$('nm').value.trim();S.exam=$('ex').value;S.gift=$('gift').value.trim();save()}
+
+function draw(){
+ newDay();const p=S.pts;
+ document.body.className=p>=100?S.theme:'';
+ $('who').textContent=S.name?S.name+'-এর পড়ার রুটিন':'স্মার্ট স্টাডি রুটিন';
+ $('badge').textContent=p>=1000?'👑 বিশেষ ব্যাজ':p>=500?'🏆 চ্যাম্পিয়ন':p>=100?'⭐ নিয়মিত':'নতুন শিক্ষার্থী';
+ $('av').className=p>=250?'frame':'';
+ $('av').innerHTML=S.pic&&p>=500?'<img alt="প্রোফাইল ছবি" src="'+S.pic+'">':'🎓';
+ $('pts').textContent=bn(p);
+ $('streak').textContent=bn(S.full>=day(-1)?S.streak:0);
+ const left=S.exam?Math.round((new Date(S.exam)-new Date(day()))/864e5):-1;
+ $('left').textContent=left>=0?bn(left)+' দিন':'–';
+ const n=S.subs.filter(s=>S.done.includes(s.id)).length,pc=S.subs.length?Math.round(n/S.subs.length*100):0;
+ $('pct').textContent=bn(pc)+'%';$('pbar').style.width=pc+'%';
+ $('list').innerHTML=S.subs.map(s=>{const d=S.done.includes(s.id),g=S.started.includes(s.id),q=Math.round(s.c/s.total*100);
+  return `<div class="item"><div class="row"><b class="grow">${d?'✅ ':''}${esc(s.n)} <small>${bn(s.t)}</small></b>
+  <button onclick="start(${s.id})" ${d||g?'disabled':''}>শুরু</button><button onclick="done(${s.id})" ${d?'disabled':''}>শেষ</button><button onclick="del(${s.id})" aria-label="মুছুন">✕</button></div>
+  <small>সিলেবাস ${bn(q)}% শেষ</small><div class="bar"><i style="width:${q}%"></i></div></div>`}).join('')||'<p>নিচে প্রথম বিষয়টি যোগ করুন।</p>';
+ $('rev').innerHTML=S.rev.map((r,i)=>r.due<=day()?`<p class="row"><span class="grow">${esc(r.n)}</span><button onclick="revised(${i})">রিভিশন হয়েছে</button></p>`:'').join('')||'<small>আজ কোনো রিভিশন নেই। পড়া শেষ করার ৩ দিন পর এখানে আসবে।</small>';
+ $('hist').innerHTML=S.hist.map(h=>`<div class="item">${esc(h.n)} <small>${bn(h.d)}</small></div>`).join('')||'<small>এখনো কিছু শেষ হয়নি।</small>';
+ const lock=(need,title,html)=>`<div class="item"><b>${p>=need?'🔓':'🔒'} ${title}</b><div class="row">${p>=need?html:'<small>আর '+bn(need-p)+' পয়েন্ট লাগবে</small>'}</div></div>`;
+ $('rw').innerHTML=lock(100,'রঙের থিম',`<button onclick="theme('')">সবুজ</button><button onclick="theme('blue')">নীল</button><button onclick="theme('plum')">বেগুনি</button>`)
+ +lock(200,'নিজের পুরস্কার',esc(S.gift||'সেটিংসে লিখে রাখুন'))
+ +lock(250,'প্রোফাইল ফ্রেম','চালু হয়েছে')
+ +lock(500,'নিজের প্রোফাইল ছবি','<label class="file">ছবি বেছে নিন<input type="file" accept="image/*" hidden onchange="photo(this)"></label>')
+ +lock(1000,'বিশেষ ব্যাজ ও মুকুট','👑 পেয়ে গেছেন');
+}
+
+let sec=1500,tm=null,rest=false,end=0;
+const show=()=>$('clock').textContent=bn(String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'));
+function stop(){clearInterval(tm);tm=null;$('tb').textContent='শুরু'}
+function run(){
+ if(tm)return stop();
+ end=Date.now()+sec*1000;$('tb').textContent='থামান';
+ tm=setInterval(()=>{sec=Math.max(0,Math.round((end-Date.now())/1000));
+  if(!sec){stop();rest=!rest;sec=rest?300:1500;alert(rest?'৫ মিনিট বিরতি নিন':'আবার পড়া শুরু করুন')}show()},500);
+}
+function reset(){stop();rest=false;sec=1500;show()}
+
+$('nm').value=S.name;$('ex').value=S.exam;$('gift').value=S.gift;show();draw();
+</script>
+<div id="gate" hidden style="position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;text-align:center;gap:14px;padding:24px">
+<h1>📚 স্মার্ট স্টাডি রুটিন</h1><button id="gin">Google দিয়ে লগ ইন করুন</button><small id="msg"></small></div>
+<script type="module">
+// Firebase console থেকে পাওয়া আপনার config এখানে বসান
+const firebaseConfig = {
+  apiKey: "AIzaSyAv6ur0a2HNzO4xVtgTUtj9nDTXsGy1pZM",
+  authDomain: "study-routine-85a5a.firebaseapp.com",
+  projectId: "study-routine-85a5a",
+  storageBucket: "study-routine-85a5a.firebasestorage.app",
+  messagingSenderId: "660480408452",
+  appId: "1:660480408452:web:4d3e3c951ba9186d4dbbd1"
+};
+const gate=document.getElementById('gate'),msg=document.getElementById('msg'),gin=document.getElementById('gin');
+if(firebaseConfig.apiKey){
+ gate.hidden=false;
+ try{
+  const base='https://www.gstatic.com/firebasejs/11.0.0/firebase-';
+  const {initializeApp}=await import(base+'app.js');
+  const A=await import(base+'auth.js'),F=await import(base+'firestore.js');
+  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);
+  const blank=()=>({name:'',exam:'',gift:'',pts:0,streak:0,full:'',theme:'',pic:'',subs:[],date:'',started:[],done:[],bonus:false,rev:[],hist:[],owner:''});
+  const local=window.save;let ref=null;
+  window.save=()=>{local();if(ref)F.setDoc(ref,S).catch(()=>alert('অনলাইনে সেভ হয়নি'))};
+  gin.onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>msg.textContent='লগ ইন হয়নি: '+e.code);
+  const out=document.createElement('button');out.textContent='লগ আউট';
+  out.onclick=async()=>{await A.signOut(auth);localStorage.removeItem('study');location.reload()};
+  document.getElementById('nm').closest('section').append(out);
+  A.onAuthStateChanged(auth,async u=>{
+   if(!u){ref=null;gate.hidden=false;return}
+   try{
+    const r=F.doc(db,'users',u.uid),snap=await F.getDoc(r);
+    if(snap.exists())S=Object.assign(blank(),snap.data());
+    else if(S.owner&&S.owner!==u.uid)S=blank();
+    S.owner=u.uid;S.name=S.name||u.displayName||'';ref=r;
+    document.getElementById('nm').value=S.name;
+    document.getElementById('ex').value=S.exam;
+    document.getElementById('gift').value=S.gift;
+    window.save();gate.hidden=true;
+   }catch(e){msg.textContent='তথ্য আনা যায়নি: '+e.code}
+  });
+ }catch(e){msg.textContent='ইন্টারনেট দেখে পাতাটি রিফ্রেশ করুন'}
+}
+</script>
+</body>
+</html>
