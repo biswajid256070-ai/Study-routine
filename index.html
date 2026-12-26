@@ -30,6 +30,20 @@ button,.file{background:var(--main);color:#fff;border:0;font-weight:600;cursor:p
 button:disabled{opacity:.45}
 small{color:var(--soft)}
 #clock{font-size:3rem;font-weight:700;text-align:center}
+
+html{scroll-behavior:smooth}
+main{padding-bottom:90px}
+header{background:linear-gradient(135deg,var(--main),#163a5c);box-shadow:0 10px 28px #0003}
+.stats{gap:8px}.stats>div{flex:1;text-align:center;background:#ffffff1f;border-radius:14px;padding:8px}
+section{border:0;border-radius:22px;box-shadow:0 4px 18px #0000000f;scroll-margin-top:10px}
+button,.file,input{min-height:44px;border-radius:14px}
+button:active{transform:scale(.96)}
+input:focus,button:focus-visible{outline:3px solid var(--hi)}
+.item:last-child{border:0}
+#clock{width:190px;height:190px;margin:0 auto 14px;border:10px solid var(--main);border-radius:50%;display:grid;place-items:center}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav a{flex:1;max-width:120px;text-align:center;text-decoration:none;color:var(--ink);font-size:.8rem}
+nav span{display:block;font-size:1.3rem}
 </style>
 </head>
 <body>
@@ -60,6 +74,8 @@ small{color:var(--soft)}
  <button onclick="settings()">সেভ করুন</button>
 </section>
 </main>
+<nav><a href="#list"><span>📚</span>পড়া</a><a href="#clock"><span>⏱️</span>টাইমার</a><a href="#rw"><span>🎁</span>পুরস্কার</a><a href="#nm"><span>⚙️</span>সেটিংস</a></nav>
+
 <script>
 const $=id=>document.getElementById(id);
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -145,6 +161,49 @@ function run(){
 function reset(){stop();rest=false;sec=1500;show()}
 
 $('nm').value=S.name;$('ex').value=S.exam;$('gift').value=S.gift;show();draw();
+</script>
+<div id="gate" hidden style="position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;text-align:center;gap:14px;padding:24px">
+<h1>📚 স্মার্ট স্টাডি রুটিন</h1><button id="gin">Google দিয়ে লগ ইন করুন</button><small id="msg"></small></div>
+<script type="module">
+// Firebase console থেকে পাওয়া আপনার config এখানে বসান
+const firebaseConfig = {
+  apiKey: "AIzaSyAv6ur0a2HNzO4xVtgTUtj9nDTXsGy1pZM",
+  authDomain: "study-routine-85a5a.firebaseapp.com",
+  projectId: "study-routine-85a5a",
+  storageBucket: "study-routine-85a5a.firebasestorage.app",
+  messagingSenderId: "660480408452",
+  appId: "1:660480408452:web:4d3e3c951ba9186d4dbbd1"
+};
+const gate=document.getElementById('gate'),msg=document.getElementById('msg'),gin=document.getElementById('gin');
+if(firebaseConfig.apiKey){
+ gate.hidden=false;
+ try{
+  const base='https://www.gstatic.com/firebasejs/11.0.0/firebase-';
+  const {initializeApp}=await import(base+'app.js');
+  const A=await import(base+'auth.js'),F=await import(base+'firestore.js');
+  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);
+  const blank=()=>({name:'',exam:'',gift:'',pts:0,streak:0,full:'',theme:'',pic:'',subs:[],date:'',started:[],done:[],bonus:false,rev:[],hist:[],owner:''});
+  const local=window.save;let ref=null;
+  window.save=()=>{local();if(ref)F.setDoc(ref,S).catch(()=>alert('অনলাইনে সেভ হয়নি'))};
+  gin.onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>msg.textContent='লগ ইন হয়নি: '+e.code);
+  const out=document.createElement('button');out.textContent='লগ আউট';
+  out.onclick=async()=>{await A.signOut(auth);localStorage.removeItem('study');location.reload()};
+  document.getElementById('nm').closest('section').append(out);
+  A.onAuthStateChanged(auth,async u=>{
+   if(!u){ref=null;gate.hidden=false;return}
+   try{
+    const r=F.doc(db,'users',u.uid),snap=await F.getDoc(r);
+    if(snap.exists())S=Object.assign(blank(),snap.data());
+    else if(S.owner&&S.owner!==u.uid)S=blank();
+    S.owner=u.uid;S.name=S.name||u.displayName||'';ref=r;
+    document.getElementById('nm').value=S.name;
+    document.getElementById('ex').value=S.exam;
+    document.getElementById('gift').value=S.gift;
+    window.save();gate.hidden=true;
+   }catch(e){msg.textContent='তথ্য আনা যায়নি: '+e.code}
+  });
+ }catch(e){msg.textContent='ইন্টারনেট দেখে পাতাটি রিফ্রেশ করুন'}
+}
 </script>
 </body>
 </html>
